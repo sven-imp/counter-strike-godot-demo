@@ -110,6 +110,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm := event as InputEventMouseMotion
 		var s: float = float(Util.cv["sensitivity"])
+		if weapon != null and weapon.scope_level > 0:
+			s *= weapon.scope_fov() / float(Util.cv["fov"])
 		yaw -= mm.relative.x * s
 		pitch = clampf(pitch - mm.relative.y * s, -89.0, 89.0)
 		look_delta += Vector2(mm.relative.x, mm.relative.y) * s
@@ -123,7 +125,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
-	cam.fov = float(Util.cv["fov"])
+	var base_fov: float = float(Util.cv["fov"])
+	cam.fov = base_fov
+	if weapon != null and weapon.scope_level > 0:
+		cam.fov = weapon.scope_fov()
 	# view punch spring back + camera shake
 	punch = punch.lerp(punch_target, 1.0 - exp(-14.0 * dt))
 	punch_target = punch_target.lerp(Vector2.ZERO, 1.0 - exp(-1.2 * dt)) if weapon != null and weapon.shot_i == 0 else punch_target
@@ -213,7 +218,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _max_speed() -> float:
-	var s: float = Weapon.SPEED_U if weapon != null else float(Util.cv["sv_maxspeed"])
+	var s: float = weapon.max_speed_u() if weapon != null else float(Util.cv["sv_maxspeed"])
 	s = minf(s, float(Util.cv["sv_maxspeed"]))
 	if ducked:
 		s *= 0.34

@@ -91,3 +91,17 @@ save("molotov_break", norm(env(hp(noise(0.7), 2200), 0.0005, 0.10, 3) * 0.7
                            + env(lp(noise(0.7), 900), 0.03, 0.25, 1.8) * 0.5))
 save("pin_pull", norm(env(sine(2200, 0.12, 1500), 0.0005, 0.012, 5) * 0.5 + env(hp(noise(0.12), 2500), 0.0005, 0.01, 5) + env(sine(420, 0.12, 300), 0.001, 0.03, 4) * 0.4))
 save("explosion_debris", norm(sum(env(hp(noise(0.9), 1800), 0.0005, 0.02, 5) * 0 for _ in range(1)) + crackles(0.9, 26, 1800, 1.0) * 0.8 + env(lp(noise(0.9), 600), 0.05, 0.3, 2) * 0.35))
+
+# --- additional weapons ---------------------------------------------------------------------------
+def shot(d, crack_hp, body_lp, thump_f, thump_to, tail_g, crack_d=0.03, body_d=0.09):
+    return norm(env(hp(noise(d), crack_hp), 0.0005, crack_d, 4) * 0.8 + env(lp(noise(d), body_lp), 0.0005, body_d, 3) * 0.9
+                + env(sine(thump_f, d, thump_to), 0.001, 0.08, 3) + env(lp(noise(d), 300), 0.01, 0.18, 3) * tail_g)
+save("pistol_shot", shot(0.35, 2200, 1400, 220, 90, 0.25, 0.02, 0.05))
+save("smg_shot", shot(0.30, 2000, 1200, 180, 70, 0.25, 0.02, 0.06))
+save("shotgun_shot", shot(0.8, 900, 700, 80, 35, 0.8, 0.05, 0.16))
+save("sniper_shot", shot(1.1, 1200, 500, 70, 30, 1.0, 0.04, 0.2))
+save("shotgun_pump", norm(env(hp(noise(0.28), 700), 0.002, 0.05, 3) * 0.7 + env(sine(260, 0.28, 140), 0.001, 0.05, 4) + env(sine(1500, 0.28), 0.0005, 0.01, 5) * 0.3))
+save("shell_load", norm(env(hp(noise(0.12), 1200), 0.001, 0.02, 4) * 0.6 + env(sine(900, 0.12, 600), 0.001, 0.02, 4) * 0.6))
+save("bolt_cycle", norm(env(hp(noise(0.35), 600), 0.002, 0.05, 3) * 0.7 + env(sine(480, 0.35, 300), 0.002, 0.06, 4) * 0.8 + env(sine(1800, 0.35), 0.0005, 0.01, 5) * 0.3))
+save("zoom", norm(env(hp(lp(noise(0.12), 4000), 800), 0.005, 0.05, 2) * 0.5 + env(sine(1200, 0.12, 1700), 0.003, 0.04, 3) * 0.4))
+save("swap", norm(env(hp(lp(noise(0.25), 3500), 400), 0.01, 0.08, 2) * 0.6 + env(sine(300, 0.25, 220), 0.002, 0.05, 4) * 0.5))

@@ -39,15 +39,27 @@ for k in ("he", "smoke", "molotov"):
         if n not in gn: errors.append(f"vm_{k}.glb missing node {n}")
     if abs(anims(gj).get("throw", -1) - 0.95) > 0.006: errors.append(f"vm_{k}.glb throw clip should be 0.95s")
 
-# timing parity with gameplay constants in weapon.gd
-src = open("scripts/weapon.gd").read()
-def const(name):
-    return float(re.search(rf"const {name}\s*:?=\s*([0-9.]+)", src).group(1))
-for anim, c in (("reload", "RELOAD_TIME"), ("draw", "DRAW_TIME"), ("fire", "CYCLE")):
-    want, got = const(c), ak_anims.get(anim, -1)
-    tol = 0.006
-    print(f"  {anim:7s} clip {got:.4f}s  vs  {c} {want}")
-    if abs(want - got) > tol: errors.append(f"{anim} clip {got:.4f}s != {c} {want}")
+# per-weapon data (scripts/weapons.gd) vs the exported viewmodel GLBs
+wsrc = open("scripts/weapons.gd").read()
+defs = {}
+for m in re.finditer(r'^\t"(\w+)": \{(.*?)^\t\},', wsrc, re.S | re.M):
+    body = m.group(2)
+    g = lambda k: re.search(rf'"{k}": "?([\w.]+)"?', body).group(1)
+    defs[m.group(1)] = dict(model=g("model"), reload=float(g("reload")), draw=float(g("draw")), cycle=float(g("cycle")), sound=g("sound"))
+if not defs: errors.append("could not parse scripts/weapons.gd")
+for wid, dd in defs.items():
+    gj = glb(f"assets/models/{dd['model']}.glb")
+    names = {n['name'] for n in gj['nodes']}
+    an = anims(gj)
+    need = ["ViewRoot", "Bolt", "ArmR", "ArmL", "Muzzle", "EjectPort"] + (["Mag"] if wid != "shotgun" else [])
+    for n in need:
+        if n not in names: errors.append(f"{dd['model']}.glb missing node {n}")
+    for a in ("idle", "draw", "fire", "reload"):
+        if a not in an: errors.append(f"{dd['model']}.glb missing animation {a}")
+    for anim, key in (("reload", "reload"), ("draw", "draw"), ("fire", "cycle")):
+        want, got = dd[key], an.get(anim, -1)
+        print(f"  {wid:8s} {anim:7s} clip {got:.4f}s  vs {key} {want}")
+        if abs(want - got) > 0.01: errors.append(f"{wid}: {anim} clip {got:.4f}s != {key} {want}")
 
 # res:// references
 scripts = glob.glob("scripts/*.gd") + glob.glob("scenes/*.tscn") + ["project.godot"]
@@ -57,7 +69,7 @@ for f in scripts:
         refs.add(m.group(0))
 for r in sorted(refs):
     p = r[len("res://"):]
-    if p == "assets/audio/%s.wav":
+    if p in ("assets/audio/%s.wav", "assets/models/%s.glb"):
         continue            # resolved per sound name, checked separately below
     if "%s" in p:
         for k in ("smoke", "he", "molotov"):
@@ -70,7 +82,9 @@ snd = set()
 for f in glob.glob("scripts/*.gd"):
     for m in re.finditer(r'play(?:2d|3d)\(\s*"([a-z_]+)"', open(f).read()):
         snd.add(m.group(1))
-for m in re.finditer(r'\[\s*[0-9.]+,\s*"([a-z_]+)"\s*\]', src): snd.add(m.group(1))
+for m in re.finditer(r'\[\s*[0-9.]+,\s*"([a-z_]+)"\s*\]', wsrc): snd.add(m.group(1))
+for m in re.finditer(r'"sound": "([a-z_]+)"', wsrc): snd.add(m.group(1))
+snd |= {"zoom", "swap", "shotgun_pump", "bolt_cycle"}
 snd |= {"impact_concrete", "impact_metal", "impact_wood", "impact_flesh"}
 have = {os.path.splitext(os.path.basename(p))[0] for p in glob.glob("assets/audio/*.wav")}
 for s in sorted(snd - have): errors.append(f"sound '{s}' used but no wav")

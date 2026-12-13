@@ -42,6 +42,7 @@ const PEN := {
 	"flesh": [0.35, 0.80],
 }
 
+static var sun: DirectionalLight3D
 static var _cache: Dictionary = {}
 static var _decals: Array = []
 
@@ -76,7 +77,12 @@ static func setup_input() -> void:
 	_key("walk", KEY_SHIFT)
 	_mouse("fire", MOUSE_BUTTON_LEFT)
 	_key("reload", KEY_R)
-	_key("slot_rifle", KEY_1)
+	_key("slot_1", KEY_1)
+	_key("slot_2", KEY_2)
+	_key("slot_3", KEY_3)
+	_key("slot_4", KEY_7)
+	_key("slot_5", KEY_8)
+	_mouse("zoom", MOUSE_BUTTON_RIGHT)
 	_key("throw_he", KEY_4)
 	_key("throw_smoke", KEY_5)
 	_key("throw_molotov", KEY_6)

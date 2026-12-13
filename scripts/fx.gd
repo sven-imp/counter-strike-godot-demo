@@ -198,6 +198,27 @@ static func explosion(pos: Vector3, radius: float) -> void:
 		ramp([Color(0.7, 0.63, 0.52, 0.0), Color(0.7, 0.63, 0.52, 0.6), Color(0.6, 0.55, 0.48, 0.0)], [0.0, 0.2, 1.0]),
 		4.0, 9.0, up, 88.0, Vector3(0, -1.0, 0), curve([Vector2(0, 0.3), Vector2(1, 1.4)]))
 	_oneshot(dust, pos + up * 0.15, 1.7)
+	# ---- big white-hot flash sprite, secondary fireball pops and a lingering smoke cloud (CS2 HE look)
+	var flash := sprites(flame_tex(), true, 1, 0.16, radius * 1.6,
+		ramp([Color(1, 1, 0.9, 1), Color(1, 0.8, 0.4, 0.8), Color(1, 0.5, 0.1, 0)], [0.0, 0.4, 1.0]),
+		0.0, 0.01, up, 1.0, Vector3.ZERO, curve([Vector2(0, 0.6), Vector2(1, 1.3)]))
+	_oneshot(flash, pos + up * 0.9, 0.2)
+	for i in 3:
+		var off := Vector3(randf_range(-1, 1), randf_range(0.2, 1.4), randf_range(-1, 1)) * radius * 0.18
+		Util.world.get_tree().create_timer(0.06 + 0.07 * i).timeout.connect(func():
+			_glow_sphere(pos + off, Color(1.0, 0.5, 0.1, 0.5), 0.3, radius * 0.3, 0.3, 0.05))
+	var cloud := sprites(puff_tex(), false, 16, 5.5, 3.6,
+		ramp([Color(0.1, 0.1, 0.1, 0.0), Color(0.16, 0.15, 0.14, 0.7), Color(0.35, 0.34, 0.33, 0.0)], [0.0, 0.15, 1.0]),
+		0.8, 2.6, up, 55.0, Vector3(0, 0.5, 0), curve([Vector2(0, 0.4), Vector2(1, 1.9)]))
+	_oneshot(cloud, pos + up * 0.6, 5.6)
+	var embers := sprites(flame_tex(), true, 30, 2.6, 0.12,
+		ramp([Color(1, 0.8, 0.35, 1), Color(1, 0.4, 0.08, 0.9), Color(0.4, 0.05, 0.0, 0)], [0.0, 0.5, 1.0]),
+		2.0, 7.0, up, 80.0, Vector3(0, -2.0, 0), curve([Vector2(0, 1.0), Vector2(1, 0.2)]))
+	_oneshot(embers, pos + up * 0.4, 2.7)
+	if Util.weapon != null and Util.player != null:
+		var pd: float = Util.player.global_position.distance_to(pos)
+		if pd < radius * 2.2:
+			Util.weapon.pulse_light(3.0 * (1.0 - pd / (radius * 2.2)))
 	# ---- light: harsh flash, then orange afterglow
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.7, 0.35)

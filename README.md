@@ -14,6 +14,8 @@ All art, audio and code are original (no Valve assets).
 |---|---|
 | WASD / Space or mouse wheel / Ctrl or C / Shift | move / jump (wheel = classic bhop bind) / crouch / walk |
 | LMB / R | fire (deterministic AK spray pattern) / reload |
+| 1 / 2 / 3 / 7 / 8 | AK-47 / USP pistol / MP5 SMG / M3 pump shotgun / AWP sniper |
+| RMB | AWP scope (two zoom levels; firing drops the scope) |
 | 4 / 5 / 6 | HE grenade / smoke grenade / molotov |
 | F | inspect the rifle |
 | T | spray paint (drop `spray.png` in Godot's `user://` folder for your own) |
@@ -21,6 +23,7 @@ All art, audio and code are original (no Valve assets).
 | F3 / F4 / Tab / Esc | toggle autobhop / respawn / scoreboard / menu with live convar sliders |
 
 ## Things to try
+* **Weapons**: five guns with their own Blender models and animations. The pistol is semi-auto, the shotgun fires 9 pellets, and the AWP one-shots through thin walls. Level shadows now darken the viewmodel when you stand in shade, and fire / blasts light it warmly.
 * **Molotov**: press 6. The bottle shatters on impact and the fire spreads across the floor as a flood fill (walls stop it, water refuses it), burns ~7 s and damages anything inside. A smoke grenade or an HE blast puts it out.
 * **Explosions**: HE now has a fireball, shockwave ring, sparks, debris, smoke column, scorch mark and a screen flash up close.
 * **Bunny-hop / strafe-jump**: `sv_airaccelerate 10` (CS:S default). Hold W, turn the mouse and press A/D in the air; watch the speedometer. Crank airaccelerate to 100+ for surf-server feel.

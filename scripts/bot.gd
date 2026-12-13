@@ -132,7 +132,7 @@ func _physics_process(dt: float) -> void:
 	_play("walk")
 
 
-func take_hit(dmg: float, pos: Vector3, dir: Vector3, zone: String = "chest") -> void:
+func take_hit(dmg: float, pos: Vector3, dir: Vector3, zone: String = "chest", cause: String = "AK-47") -> void:
 	if not alive:
 		return
 	var mult := 1.0
@@ -150,7 +150,7 @@ func take_hit(dmg: float, pos: Vector3, dir: Vector3, zone: String = "chest") ->
 		Util.play2d("hitmarker", -8.0)
 	if hp <= 0.0:
 		var push := float(Util.cv["phys_pushscale"])
-		_cause = "AK-47"
+		_cause = cause
 		_die(head, pos, dir * (110.0 + dmg * mult * 1.5) * push, zone)
 
 

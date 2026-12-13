@@ -86,6 +86,7 @@ func _build_environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
+	Util.sun = sun
 
 	var rp := ReflectionProbe.new()          # PBR metal / water pick up the sky + level
 	rp.size = Vector3(110, 24, 110)

@@ -129,7 +129,15 @@ func _draw_hud() -> void:
 	if _hurt > 0.0:
 		canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.75, 0.0, 0.0, _hurt * 0.28), true)
 
-	if pl.alive:
+	if pl.alive and wp.scope_level > 0:
+		# sniper scope: black mask with a circular view, fine crosshair
+		var rr := sz.y * 0.46
+		var far := Vector2(sz.x, sz.y).length() * 0.5 + 10.0
+		canvas.draw_arc(Vector2(cx, cy), (rr + far) * 0.5, 0.0, TAU, 128, Color.BLACK, far - rr)
+		canvas.draw_line(Vector2(cx - rr, cy), Vector2(cx + rr, cy), Color(0, 0, 0, 0.9), 1.5)
+		canvas.draw_line(Vector2(cx, cy - rr), Vector2(cx, cy + rr), Color(0, 0, 0, 0.9), 1.5)
+		canvas.draw_circle(Vector2(cx, cy), 2.0, Color(1, 0.1, 0.05, 0.9))
+	elif pl.alive:
 		# dynamic crosshair: gap widens with weapon inaccuracy (movement, air, spray)
 		var ppd := sz.y / 62.0
 		var gap: float = 4.0 + float(wp.spread_deg) * ppd * 0.8
@@ -171,10 +179,17 @@ func _draw_hud() -> void:
 
 	# ---- bottom-right: ammo + grenades
 	_panel(Rect2(sz.x - 250, sz.y - 84, 226, 60))
-	_text(Vector2(sz.x - 238, sz.y - 62), "AK-47", 13, Color(1.0, 0.69, 0.0, 0.75))
+	_text(Vector2(sz.x - 238, sz.y - 62), String(wp.d["name"]), 13, Color(1.0, 0.69, 0.0, 0.75))
 	_text(Vector2(sz.x - 238, sz.y - 30), str(wp.ammo), 38, AMBER if wp.ammo > 8 else Color(1.0, 0.3, 0.1))
 	_text(Vector2(sz.x - 150, sz.y - 30), "/ %d" % wp.reserve, 22, Color(1.0, 0.69, 0.0, 0.8))
 	_text(Vector2(sz.x - 250, sz.y - 94), "HE %d  SMOKE %d  FIRE %d" % [wp.nades["he"], wp.nades["smoke"], wp.nades["molotov"]], 15, Color(0.75, 0.95, 0.65))
+
+	# ---- weapon slots
+	var slots := [["1", "ak47", "AK-47"], ["2", "pistol", "USP"], ["3", "smg", "MP5"], ["7", "shotgun", "M3"], ["8", "sniper", "AWP"]]
+	for i in slots.size():
+		var on: bool = String(slots[i][1]) == String(wp.cur)
+		_text(Vector2(sz.x - 250 + i * 46, sz.y - 108), "%s %s" % [slots[i][0], slots[i][2]], 10,
+			Color(1.0, 0.8, 0.2, 0.95) if on else Color(0.8, 0.85, 0.75, 0.5))
 
 	# ---- killfeed (top right)
 	var y := 28.0
@@ -199,7 +214,7 @@ func _draw_hud() -> void:
 	# ---- control hints on first launch
 	if _hint_t > 0.0:
 		var a := clampf(_hint_t / 4.0, 0.0, 1.0)
-		_text(Vector2(0, sz.y - 150 + 100), "WASD move  |  Space / mouse wheel jump  |  Ctrl crouch  |  LMB fire  |  R reload  |  4 HE  |  5 smoke  |  6 molotov  |  F inspect  |  T spray  |  E use pad  |  F3 autobhop  |  Esc menu",
+		_text(Vector2(0, sz.y - 150 + 100), "WASD move  |  Space / mouse wheel jump  |  Ctrl crouch  |  LMB fire  |  RMB scope  |  1/2/3/7/8 weapons  |  R reload  |  4 HE  |  5 smoke  |  6 molotov  |  F inspect  |  T spray  |  E use pad  |  F3 autobhop  |  Esc menu",
 			14, Color(0.9, 1.0, 0.85, 0.85 * a), sz.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# ---- scoreboard (Tab)
