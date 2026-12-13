@@ -199,7 +199,9 @@ func _physics_process(dt: float) -> void:
 	if ladder_count == 0 and not on_ground:
 		vel.y -= grav * 0.5 * dt
 
-	# stick to ground / steps going down
+	# stick to ground / steps going down (re-evaluate ground AFTER the move, otherwise on_ground is stale)
+	if was_ground and ladder_count == 0:
+		_check_ground()
 	if was_ground and not on_ground and vel.y <= 1.0 and ladder_count == 0:
 		var probe := move_and_collide(Vector3.DOWN * STEP_H, true)
 		if probe != null and probe.get_normal().y >= WALKABLE_Y:
@@ -374,7 +376,7 @@ func _check_ground() -> void:
 func _post_move(dt: float, was_ground: bool, pre_vy: float) -> void:
 	_check_ground()
 	if on_ground and not was_ground:
-		var fall_u := -_prev_vy / U
+		var fall_u := -pre_vy / U
 		if fall_u > 200.0:
 			Util.play2d("land", clampf((fall_u - 700.0) / 150.0, -9.0, 0.0), randf_range(0.95, 1.05))
 			land_dip = clampf(fall_u / 900.0, 0.2, 1.0)
