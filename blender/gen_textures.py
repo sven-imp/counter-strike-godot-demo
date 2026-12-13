@@ -113,4 +113,31 @@ a = fnoise(2.4, 51); b = fnoise(1.0, 52); c = fnoise(3.6, 53)
 base = lerp((0.30, 0.29, 0.27), (0.52, 0.50, 0.46), a * 0.6 + b * 0.4) * (0.9 + 0.2 * c)[..., None]
 save("concrete", base, a * 0.5 + b * 0.5, 0.85 + 0.1 * b, np.zeros((S, S)), nstrength=2.0)
 
+
+# --- parkerized receiver steel: stippled matte phosphate finish with worn spots ------
+st = fnoise(0.4, 61)                       # fine stipple
+pa = fnoise(2.6, 62); pb = fnoise(1.4, 63)
+wearp = np.clip((pa - 0.66) * 6, 0, 1) * np.clip(pb + 0.1, 0, 1)
+base = lerp((0.085, 0.092, 0.085), (0.165, 0.175, 0.155), st * 0.6 + pa * 0.4)
+base = base + wearp[..., None] * (np.array([0.36, 0.36, 0.37]) - base)
+scr = (fnoise(0.2, 64, ax=0.03, ay=0.03) > 0.988).astype(float)
+base = base + scr[..., None] * 0.10
+save("park", base, st * 0.6 + pa * 0.2 - wearp * 0.3, 0.62 + 0.15 * st - 0.3 * wearp, 0.78 + 0.22 * wearp,
+     ao=1 - 0.2 * (pb > 0.85), nstrength=1.4)
+
+# --- blued barrel / gas tube: deep blue-black, glossy, fine longitudinal scratches ----
+bs = fnoise(2.4, 71, ax=0.03, ay=1.0)
+bw = fnoise(3.0, 72)
+wearb = np.clip((bw - 0.74) * 7, 0, 1)
+base = lerp((0.012, 0.018, 0.030), (0.040, 0.050, 0.075), bs)
+base = base + wearb[..., None] * (np.array([0.30, 0.30, 0.31]) - base)
+save("blued", base, bs * 0.25, 0.20 + 0.14 * bs + 0.2 * wearb, 0.96 * np.ones((S, S)), nstrength=0.8)
+
+# --- leather glove: dark pebbled grain with stitched seams ---------------------------
+g1 = fnoise(0.3, 81); g2 = fnoise(1.2, 82)
+grain = g1 * 0.7 + g2 * 0.3
+seam = ((np.abs(((xx * 6) % 1.0) - 0.5) < 0.012)).astype(float) * ((yy * 90) % 1.0 > 0.45)
+base = lerp((0.030, 0.028, 0.027), (0.070, 0.065, 0.060), grain) + seam[..., None] * 0.05
+save("glove", base, grain * 0.6 + seam * 0.3, 0.58 + 0.2 * grain, np.zeros((S, S)), nstrength=2.8)
+
 print("textures written to", os.path.abspath(OUT), sorted(os.listdir(OUT)))

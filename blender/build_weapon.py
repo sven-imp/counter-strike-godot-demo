@@ -13,54 +13,72 @@ ROOT = os.path.normpath(os.path.join(HERE, ".."))
 sc = reset_scene()
 
 metal = pbr_material("GunMetal", "metal")
+park = pbr_material("Parkerized", "park")
+blued = pbr_material("BluedSteel", "blued")
 wood = pbr_material("Wood", "wood")
 sleeve = pbr_material("Sleeve", "cloth")
-glove = pbr_material("Glove", color=(0.035, 0.035, 0.04, 1), rough=0.72)
+glove = pbr_material("Glove", "glove")
 dark = pbr_material("PortDark", color=(0.01, 0.01, 0.012, 1), rough=0.9)
 
-# ------------------------------------------------------------------ receiver / furniture
-body_metal = Parts()
-# receiver + dust cover
-body_metal.box((0.036, 0.27, 0.046), (0, 0.00, 0.0), bevel=0.004)
-body_metal.box((0.034, 0.25, 0.016), (0, 0.00, 0.030), bevel=0.006)             # ribbed dust cover
-body_metal.box((0.030, 0.02, 0.02), (0, -0.135, 0.028), bevel=0.004)             # rear trunnion cap
-# magwell
-body_metal.box((0.032, 0.070, 0.040), (0, 0.085, -0.040), bevel=0.003)
-# trigger guard + trigger
-body_metal.box((0.008, 0.085, 0.006), (0, -0.045, -0.052), bevel=0.001)
-body_metal.box((0.008, 0.006, 0.026), (0, -0.0, -0.040), bevel=0.001)
-body_metal.box((0.006, 0.006, 0.022), (0, -0.02, -0.040), rot=(-18, 0, 0), bevel=0.001)
-# barrel, gas tube, gas block, front sight, muzzle brake
-body_metal.cyl(0.0078, 0.38, (0, 0.33, 0.004), axis='Y', seg=16)
-body_metal.cyl(0.0095, 0.20, (0, 0.27, 0.030), axis='Y', seg=16)
-body_metal.box((0.020, 0.034, 0.034), (0, 0.385, 0.013), bevel=0.003)
-body_metal.box((0.006, 0.006, 0.032), (0, 0.475, 0.030), bevel=0.001)            # front post
-body_metal.box((0.020, 0.012, 0.004), (0, 0.475, 0.047), bevel=0.001)            # sight hood top
-body_metal.box((0.003, 0.012, 0.016), (0.0085, 0.475, 0.040), bevel=0.0005)
-body_metal.box((0.003, 0.012, 0.016), (-0.0085, 0.475, 0.040), bevel=0.0005)
-body_metal.cyl(0.0105, 0.055, (0, 0.508, 0.004), axis='Y', seg=16, bevel=0.0015)
-body_metal.box((0.004, 0.030, 0.014), (0.0110, 0.512, 0.004), bevel=0.0005)       # brake slot hints
-body_metal.box((0.004, 0.030, 0.014), (-0.0110, 0.512, 0.004), bevel=0.0005)
-# rear sight leaf + base
-body_metal.box((0.016, 0.050, 0.012), (0, 0.168, 0.044), bevel=0.002)
-body_metal.box((0.012, 0.004, 0.014), (0, 0.186, 0.058), rot=(-25, 0, 0), bevel=0.001)
-# buttplate
-body_metal.box((0.036, 0.012, 0.082), (0, -0.425, -0.025), rot=(-7, 0, 0), bevel=0.003)
-# handguard retainer
-body_metal.box((0.040, 0.012, 0.050), (0, 0.345, -0.002), bevel=0.003)
-metal_part = body_metal.build("rec_metal", metal, tpm=3.5)
+# ------------------------------------------------------------------ receiver (parkerized steel)
+rp = Parts()
+rp.box((0.036, 0.27, 0.046), (0, 0.00, 0.0), bevel=0.004)                         # lower receiver
+rp.box((0.034, 0.25, 0.016), (0, 0.00, 0.030), bevel=0.006)                       # dust cover
+for i in range(7):                                                                  # stamped ribs on the cover
+    rp.box((0.030, 0.006, 0.0035), (0, -0.095 + i * 0.030, 0.0405), bevel=0.0012)
+rp.box((0.030, 0.02, 0.02), (0, -0.135, 0.028), bevel=0.004)                      # rear trunnion cap
+rp.box((0.039, 0.030, 0.050), (0, 0.140, 0.0), bevel=0.004)                       # front trunnion block
+rp.box((0.032, 0.070, 0.040), (0, 0.085, -0.040), bevel=0.003)                    # magwell
+rp.box((0.036, 0.074, 0.006), (0, 0.085, -0.062), bevel=0.0015)                   # magwell lip
+rp.box((0.008, 0.085, 0.006), (0, -0.045, -0.052), bevel=0.001)                   # trigger guard rail
+rp.box((0.008, 0.006, 0.030), (0, -0.002, -0.042), bevel=0.001)                   # guard front
+rp.box((0.006, 0.006, 0.022), (0, -0.02, -0.040), rot=(-18, 0, 0), bevel=0.001)   # trigger
+rp.box((0.004, 0.070, 0.012), (0.0205, -0.010, 0.000), bevel=0.001)               # selector lever (right)
+rp.box((0.007, 0.012, 0.016), (0.0225, 0.020, -0.008), rot=(0, 0, 25), bevel=0.001)
+rp.box((0.016, 0.050, 0.012), (0, 0.168, 0.044), bevel=0.002)                     # rear sight base
+rp.box((0.012, 0.004, 0.014), (0, 0.186, 0.058), rot=(-25, 0, 0), bevel=0.001)    # sight leaf
+rp.box((0.0035, 0.004, 0.016), (0.0055, 0.186, 0.058), rot=(-25, 0, 0), bevel=0.0005)
+rp.box((0.0035, 0.004, 0.016), (-0.0055, 0.186, 0.058), rot=(-25, 0, 0), bevel=0.0005)
+rp.box((0.036, 0.012, 0.082), (0, -0.425, -0.025), rot=(-7, 0, 0), bevel=0.003)   # buttplate
+rp.box((0.040, 0.012, 0.050), (0, 0.345, -0.002), bevel=0.003)                    # handguard retainer
+rp.cyl(0.004, 0.010, (0, -0.425, -0.050), axis='X', seg=8)                          # butt screw
+rec_part = rp.build("rec_park", park, tpm=3.5)
 
+# ------------------------------------------------------------------ barrel group (blued steel)
+bp_ = Parts()
+bp_.cyl(0.0078, 0.38, (0, 0.33, 0.004), axis='Y', seg=20)                          # barrel
+bp_.cyl(0.0095, 0.20, (0, 0.27, 0.030), axis='Y', seg=20)                          # gas tube
+bp_.cyl(0.0125, 0.040, (0, 0.385, 0.004), axis='Y', seg=20, bevel=0.002)            # gas block collar
+bp_.box((0.018, 0.030, 0.030), (0, 0.385, 0.020), bevel=0.003)
+bp_.cyl(0.0042, 0.34, (0.0, 0.31, -0.013), axis='Y', seg=10)                        # cleaning rod
+bp_.box((0.006, 0.010, 0.032), (0, 0.475, 0.030), bevel=0.001)                      # front post
+bp_.cyl(0.0125, 0.012, (0, 0.475, 0.004), axis='Y', seg=16, bevel=0.0015)           # sight base ring
+bp_.box((0.020, 0.012, 0.004), (0, 0.475, 0.047), bevel=0.001)                      # hood top
+bp_.box((0.003, 0.012, 0.016), (0.0085, 0.475, 0.040), bevel=0.0005)
+bp_.box((0.003, 0.012, 0.016), (-0.0085, 0.475, 0.040), bevel=0.0005)
+bp_.cyl(0.0112, 0.058, (0, 0.510, 0.004), axis='Y', seg=20, bevel=0.0015)           # muzzle brake
+bp_.cyl(0.0125, 0.006, (0, 0.536, 0.004), axis='Y', seg=20)                         # brake lip
+for k in range(3):
+    bp_.box((0.0045, 0.010, 0.016), (0.0115, 0.497 + k * 0.014, 0.004), bevel=0.0005)  # brake slots
+    bp_.box((0.0045, 0.010, 0.016), (-0.0115, 0.497 + k * 0.014, 0.004), bevel=0.0005)
+barrel_part = bp_.build("rec_blued", blued, tpm=3.5)
+
+# ------------------------------------------------------------------ furniture (wood, finger grooves, shaped stock)
 wood_p = Parts()
-wood_p.box((0.042, 0.19, 0.036), (0, 0.250, -0.010), bevel=0.006)                 # lower handguard
-wood_p.box((0.038, 0.17, 0.020), (0, 0.255, 0.026), bevel=0.006)                  # upper handguard
-wood_p.box((0.036, 0.300, 0.064), (0, -0.280, -0.024), rot=(-6, 0, 0), bevel=0.007)   # stock
-wood_p.box((0.034, 0.045, 0.100), (0, -0.074, -0.082), rot=(-20, 0, 0), bevel=0.006)  # pistol grip
+wood_p.box((0.042, 0.19, 0.036), (0, 0.250, -0.010), bevel=0.009)                  # lower handguard
+wood_p.box((0.038, 0.17, 0.020), (0, 0.255, 0.026), bevel=0.008)                   # upper handguard
+for i in range(5):                                                                  # carved grip ridges
+    wood_p.box((0.044, 0.008, 0.012), (0, 0.195 + i * 0.025, -0.026), bevel=0.003)
+wood_p.box((0.036, 0.230, 0.060), (0, -0.265, -0.020), rot=(-6, 0, 0), bevel=0.010)   # stock body
+wood_p.box((0.034, 0.080, 0.090), (0, -0.375, -0.034), rot=(-8, 0, 0), bevel=0.010)   # stock heel
+wood_p.ell((0.018, 0.030, 0.040), (0, -0.074, -0.078), rot=(-20, 0, 0))               # rounded pistol grip
+wood_p.box((0.034, 0.040, 0.075), (0, -0.074, -0.082), rot=(-20, 0, 0), bevel=0.008)
+wood_p.cyl(0.006, 0.004, (0.0185, -0.074, -0.046), axis='X', seg=10)                 # grip screw cap
 wood_part = wood_p.build("rec_wood", wood, tpm=3.5)
 
-# ejection port dark recess on the LEFT side (mirrored layout)
 port = Parts().box((0.006, 0.075, 0.020), (-0.0175, 0.040, 0.008), bevel=0.001).build("rec_port", dark, tpm=1)
 
-receiver = join([metal_part, wood_part, port], "Receiver")
+receiver = join([rec_part, barrel_part, wood_part, port], "Receiver")
 
 # ------------------------------------------------------------------ bolt carrier + charging handle (LEFT)
 bp = Parts()
