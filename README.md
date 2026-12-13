@@ -23,6 +23,8 @@ All art, audio and code are original (no Valve assets).
 | F3 / F4 / Tab / Esc | toggle autobhop / respawn / scoreboard / menu with live convar sliders |
 
 ## Things to try
+* **Blood**: bullet hits spray mist and droplets, splatter the wall/floor behind the victim (decals stick to physics props and ragdolls) and corpses leave a growing pool. Toggle `blood` in the menu.
+* **Performance**: the menu has `render_scale` (FSR upscaling), `shadows` and `show_fps`. Particles run at 30 fps, sounds are voice-capped, settled ragdolls freeze and decals are ring-buffered.
 * **Weapons**: five guns with their own Blender models and animations. The pistol is semi-auto, the shotgun fires 9 pellets, and the AWP one-shots through thin walls. Level shadows now darken the viewmodel when you stand in shade, and fire / blasts light it warmly.
 * **Molotov**: press 6. The bottle shatters on impact and the fire spreads across the floor as a flood fill (walls stop it, water refuses it), burns ~7 s and damages anything inside. A smoke grenade or an HE blast puts it out.
 * **Explosions**: HE now has a fireball, shockwave ring, sparks, debris, smoke column, scorch mark and a screen flash up close.

@@ -9,6 +9,7 @@ extends Node3D
 const Util = preload("res://scripts/util.gd")
 const Grenade = preload("res://scripts/grenade.gd")
 const FX = preload("res://scripts/fx.gd")
+const Blood = preload("res://scripts/blood.gd")
 const U := Util.U
 
 const Weapons = preload("res://scripts/weapons.gd")
@@ -31,6 +32,10 @@ var _vm_lights: Array = []
 var _warm: DirectionalLight3D
 var _venv: Environment
 var _shade: float = 0.0
+var _shade_raw: float = 0.0
+var _lt: int = 0
+var _fire_glow_t: float = 0.0
+var _fire_glow: float = 0.0
 var _pulse: float = 0.0
 var nades: Dictionary = {"he": 2, "smoke": 2, "molotov": 2}
 var spread_deg: float = 0.2
@@ -290,9 +295,10 @@ func pulse_light(e: float) -> void:
 func _update_lighting(dt: float) -> void:
 	# The viewmodel has its own world, so level lighting is sampled and fed in: standing in the shadow of a
 	# wall dims the gun like the level (sun visibility from the camera), and fires / blasts add warm light.
-	var shade := 0.0
+	_lt += 1
+	var shade := _shade_raw
 	var sun = Util.sun
-	if sun != null and main_cam != null:
+	if sun != null and main_cam != null and _lt % 4 == 0:
 		var to_sun: Vector3 = sun.global_basis.z
 		var space := get_world_3d().direct_space_state
 		var bx := main_cam.global_basis.x
@@ -304,14 +310,19 @@ func _update_lighting(dt: float) -> void:
 			if not space.intersect_ray(q).is_empty():
 				blocked += 1
 		shade = float(blocked) / float(offs.size())
+		_shade_raw = shade
 	_shade = lerpf(_shade, shade, 1.0 - exp(-7.0 * dt))
 	_vm_lights[0].light_energy = lerpf(1.5, 0.06, _shade)
 	_vm_lights[1].light_energy = lerpf(0.55, 0.28, _shade)
 	_vm_lights[2].light_energy = lerpf(0.5, 0.12, _shade)
 	_venv.ambient_light_energy = lerpf(0.75, 0.34, _shade)
-	var glow := 0.0
-	for f in get_tree().get_nodes_in_group("fire"):
-		glow = maxf(glow, clampf(1.0 - main_cam.global_position.distance_to((f as Node3D).global_position) / 9.0, 0.0, 1.0))
+	_fire_glow_t -= dt
+	if _fire_glow_t <= 0.0:
+		_fire_glow_t = 0.2
+		_fire_glow = 0.0
+		for f in get_tree().get_nodes_in_group("fire"):
+			_fire_glow = maxf(_fire_glow, clampf(1.0 - main_cam.global_position.distance_to((f as Node3D).global_position) / 9.0, 0.0, 1.0))
+	var glow := _fire_glow
 	_pulse = maxf(0.0, _pulse - dt * 6.0)
 	_warm.light_energy = glow * (1.1 + 0.25 * sin(Time.get_ticks_msec() * 0.021)) + _pulse
 
@@ -379,7 +390,9 @@ func _process(dt: float) -> void:
 		return
 	_vm_cam.global_transform = main_cam.global_transform
 	_vm_cam.fov = float(Util.cv["viewmodel_fov"])
-	_container.visible = player.alive and scope_level == 0
+	var vm_on: bool = player.alive and scope_level == 0
+	_container.visible = vm_on
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if vm_on else SubViewport.UPDATE_DISABLED
 	_update_lighting(dt)
 	_apply_hand()
 	_update_procedural(dt)
@@ -678,8 +691,9 @@ func _fire_bullet(origin: Vector3, dir: Vector3) -> void:
 			var bot = cn.get_meta("bot")
 			bot.take_hit(dm, pos, dir, String(cn.get_meta("zone")), String(d["name"]))
 			Util.impact_fx("flesh", pos, nrm, false)
+			Blood.hit(pos, dir, dm, String(cn.get_meta("zone")) == "head", cn)
 		else:
-			Util.impact_fx(surf, pos, nrm, true)
+			Util.impact_fx(surf, pos, nrm, true, cn)
 			if cn != null and cn.has_method("take_hit"):
 				cn.take_hit(dm, pos, dir)
 		if cn is RigidBody3D:

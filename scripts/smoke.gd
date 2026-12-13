@@ -53,6 +53,9 @@ static func _noise_tex() -> NoiseTexture3D:
 	return _noise
 
 
+const DIRS: Array = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+
+
 func start(pos: Vector3) -> void:
 	add_to_group("smoke")
 	origin = Vector3(pos.x - GX * VOX * 0.5, pos.y - 1.2, pos.z - GZ * VOX * 0.5)
@@ -125,7 +128,7 @@ func _physics_process(dt: float) -> void:
 		var x := i % GX
 		var y := (i / GX) % GY
 		var z := i / (GX * GY)
-		for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		for d in DIRS:
 			var nx: int = x + d.x
 			var ny: int = y + d.y
 			var nz: int = z + d.z
@@ -153,7 +156,7 @@ func _physics_process(dt: float) -> void:
 			dens[i] = nd
 			_dirty = true
 	_upl += dt
-	if _dirty and _upl > 0.03:
+	if _dirty and _upl > 0.06:
 		_upl = 0.0
 		_dirty = false
 		_upload()

@@ -31,6 +31,9 @@ var _out: bool = false
 
 func start(pos: Vector3) -> void:
 	add_to_group("fire")
+	var fires := get_tree().get_nodes_in_group("fire")
+	if fires.size() > 3:                      # keep at most 3 blazes alive
+		(fires[0] as Node).call("extinguish_sphere", (fires[0] as Node3D).global_position, 999.0)
 	_origin = pos
 	global_position = pos
 	_light = OmniLight3D.new()

@@ -75,6 +75,10 @@ func _ready() -> void:
 	_check(right, "cl_bob")
 	_check(right, "cl_sway")
 	_check(right, "ragdoll")
+	_check(right, "blood")
+	_check(right, "shadows")
+	_check(right, "show_fps")
+	_slider(right, "render_scale", 0.5, 1.0, 0.05)
 
 	col.add_child(HSeparator.new())
 	var btns := HBoxContainer.new()

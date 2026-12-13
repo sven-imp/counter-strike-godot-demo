@@ -94,6 +94,8 @@ static func sprites(tex: Texture2D, additive: bool, amount: int, life: float, si
 	q.material = particle_mat(tex, additive)
 	p.mesh = q
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.fixed_fps = 30
+	p.visibility_range_end = 70.0
 	return p
 
 

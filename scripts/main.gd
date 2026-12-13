@@ -135,6 +135,14 @@ func _teleport(p: Dictionary) -> void:
 
 
 func _process(_dt: float) -> void:
+	# quality settings from the menu: 3D render scale (FSR upscaling below 1.0) and sun shadows
+	var vp := get_viewport()
+	var sc: float = clampf(float(Util.cv["render_scale"]), 0.5, 1.0)
+	if absf(vp.scaling_3d_scale - sc) > 0.001:
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		vp.scaling_3d_scale = sc
+	if Util.sun != null:
+		Util.sun.shadow_enabled = bool(Util.cv["shadows"])
 	if Util.paused or not player.alive:
 		return
 	for p in map.pads:

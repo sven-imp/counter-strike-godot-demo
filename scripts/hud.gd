@@ -177,6 +177,9 @@ func _draw_hud() -> void:
 		tag += "AIR "
 	_text(Vector2(36, sz.y - 94 + 50), tag, 11, Color(0.7, 1.0, 0.6, 0.9))
 
+	if bool(Util.cv["show_fps"]):
+		_text(Vector2(10, 18), "%d fps" % int(Engine.get_frames_per_second()), 13, Color(0.7, 1.0, 0.7, 0.9))
+
 	# ---- bottom-right: ammo + grenades
 	_panel(Rect2(sz.x - 250, sz.y - 84, 226, 60))
 	_text(Vector2(sz.x - 238, sz.y - 62), String(wp.d["name"]), 13, Color(1.0, 0.69, 0.0, 0.75))

@@ -23,6 +23,10 @@ static var cv: Dictionary = {
 	"fov": 100.0,               # horizontal
 	"viewmodel_fov": 50.0,      # vertical, viewmodel camera
 	"volume": 0.8,
+	"blood": true,
+	"shadows": true,            # sun shadows (big GPU cost)
+	"render_scale": 1.0,        # 3D resolution scale (FSR upscaling below 1.0)
+	"show_fps": false,
 }
 
 # ------------------------------------------------------------------ global handles (set by main.gd)
@@ -44,7 +48,12 @@ const PEN := {
 
 static var sun: DirectionalLight3D
 static var _cache: Dictionary = {}
-static var _decals: Array = []
+static var _decals: Dictionary = {}                  # group -> Array of decal nodes (ring-buffer caps below)
+const DECAL_CAP := {"bullet": 70, "blood": 60}
+static var _burst_mats: Dictionary = {}
+static var _burst_meshes: Dictionary = {}
+static var _voices3d: int = 0
+static var _voices2d: int = 0
 
 
 # ------------------------------------------------------------------ input map (defined in code: robust, no editor needed)
@@ -158,12 +167,17 @@ static func play2d(sname: String, vol_db: float = 0.0, pitch: float = 1.0) -> vo
 	var s := snd(sname)
 	if s == null:
 		return
+	if _voices2d >= 24:
+		return
+	_voices2d += 1
 	var p := AudioStreamPlayer.new()
 	p.stream = s
 	p.volume_db = vol_db + linear_to_db(float(cv["volume"]))
 	p.pitch_scale = pitch
 	world.add_child(p)
-	p.finished.connect(p.queue_free)
+	p.finished.connect(func():
+		_voices2d -= 1
+		p.queue_free())
 	p.play()
 
 
@@ -173,6 +187,11 @@ static func play3d(sname: String, pos: Vector3, vol_db: float = 0.0, pitch: floa
 	var s := snd(sname)
 	if s == null:
 		return
+	if _voices3d >= 32:
+		return
+	if player != null and (player as Node3D).global_position.distance_to(pos) > 90.0:
+		return                      # beyond max_distance: inaudible, do not even spawn a voice
+	_voices3d += 1
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
 	p.unit_size = unit
@@ -181,7 +200,9 @@ static func play3d(sname: String, pos: Vector3, vol_db: float = 0.0, pitch: floa
 	p.pitch_scale = pitch
 	world.add_child(p)
 	p.global_position = pos
-	p.finished.connect(p.queue_free)
+	p.finished.connect(func():
+		_voices3d -= 1
+		p.queue_free())
 	p.play()
 
 
@@ -257,19 +278,28 @@ static func burst(pos: Vector3, dir: Vector3, color: Color, amount: int, speed: 
 	p.initial_velocity_min = speed * 0.45
 	p.initial_velocity_max = speed
 	p.gravity = Vector3(0, grav, 0)
-	var m := SphereMesh.new()
-	m.radius = size
-	m.height = size * 2.0
-	m.radial_segments = 6
-	m.rings = 3
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = color
-	if unshaded:
-		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	if color.a < 0.99:
-		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var mk := "%d_%s" % [int(size * 1000.0), str(unshaded)]
+	var m: SphereMesh = _burst_meshes.get(mk)
+	if m == null:
+		m = SphereMesh.new()
+		m.radius = size
+		m.height = size * 2.0
+		m.radial_segments = 6
+		m.rings = 3
+		_burst_meshes[mk] = m
+	var ck := "%s_%s" % [color.to_html(true), str(unshaded)]
+	var sm: StandardMaterial3D = _burst_mats.get(ck)
+	if sm == null:
+		sm = StandardMaterial3D.new()
+		sm.albedo_color = color
+		if unshaded:
+			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if color.a < 0.99:
+			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_burst_mats[ck] = sm
 	m.material = sm
 	p.mesh = m
+	p.fixed_fps = 30
 	world.add_child(p)
 	p.global_position = pos
 	p.emitting = true
@@ -295,9 +325,12 @@ static func hole_tex() -> Texture2D:
 	return _hole_tex
 
 
-static func decal(pos: Vector3, n: Vector3, size: float, tex: Texture2D, life: float = 30.0, unshaded: bool = true) -> void:
+static func decal(pos: Vector3, n: Vector3, size: float, tex: Texture2D, life: float = 30.0, unshaded: bool = true,
+		parent: Node3D = null, group: String = "bullet") -> MeshInstance3D:
+	## Quad decal. With `parent` (a RigidBody3D prop / ragdoll part) the decal is a child, so it sticks to the
+	## body as it moves and disappears with it.
 	if world == null:
-		return
+		return null
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(size, size)
@@ -310,26 +343,32 @@ static func decal(pos: Vector3, n: Vector3, size: float, tex: Texture2D, life: f
 	q.material = m
 	mi.mesh = q
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	world.add_child(mi)
-	mi.global_transform = Transform3D(basis_from_normal(n), pos + n * 0.004)
-	_decals.append(mi)
-	if _decals.size() > 90:
-		var old = _decals.pop_front()
+	mi.visibility_range_end = 60.0
+	(parent if parent != null and is_instance_valid(parent) else world).add_child(mi)
+	var bs := Basis(n, randf() * TAU) * basis_from_normal(n)
+	mi.global_transform = Transform3D(bs, pos + n * 0.004)
+	var arr: Array = _decals.get(group, [])
+	arr.append(mi)
+	_decals[group] = arr
+	while arr.size() > int(DECAL_CAP.get(group, 60)):
+		var old = arr.pop_front()
 		if is_instance_valid(old):
 			old.queue_free()
 	world.get_tree().create_timer(life).timeout.connect(func():
 		if is_instance_valid(mi):
 			mi.queue_free())
+	return mi
 
 
-static func impact_fx(surf: String, pos: Vector3, n: Vector3, make_decal: bool = true) -> void:
+static func impact_fx(surf: String, pos: Vector3, n: Vector3, make_decal: bool = true, collider: Object = null) -> void:
 	match surf:
 		"metal":
 			burst(pos, n, Color(1.0, 0.82, 0.45), 9, 5.5, 0.35, 0.010)
 		"wood":
 			burst(pos, n, Color(0.55, 0.38, 0.2), 6, 3.2, 0.5, 0.012, -9.8, 60.0, false)
 		"flesh":
-			burst(pos, n, Color(0.55, 0.02, 0.02), 10, 3.5, 0.6, 0.018, -9.8, 55.0, false)
+			if not bool(cv["blood"]):
+				burst(pos, n, Color(0.55, 0.02, 0.02), 4, 2.5, 0.4, 0.014, -9.8, 55.0, false)
 		"glass":
 			burst(pos, n, Color(0.8, 0.95, 1.0, 0.8), 8, 3.0, 0.5, 0.01)
 		_:
@@ -339,7 +378,7 @@ static func impact_fx(surf: String, pos: Vector3, n: Vector3, make_decal: bool =
 		snd_name = "impact_" + surf
 	play3d(snd_name, pos, -5.0, randf_range(0.92, 1.08), 8.0)
 	if make_decal and surf != "flesh" and surf != "glass":
-		decal(pos, n, 0.07, hole_tex())
+		decal(pos, n, 0.07, hole_tex(), 30.0, true, (collider as Node3D) if collider is RigidBody3D else null)
 
 
 static func make_spray_image() -> Image:

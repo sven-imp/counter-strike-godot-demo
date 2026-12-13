@@ -2,6 +2,7 @@ extends Node3D
 ## Target bot: Blender-animated model (idle / walk / death), patrols waypoints, simple head / chest / legs hitboxes.
 
 const Util = preload("res://scripts/util.gd")
+const Blood = preload("res://scripts/blood.gd")
 
 const PIVOTS := ["Body", "Hips", "Spine", "Head", "LegL", "KneeL", "LegR", "KneeR"]
 
@@ -180,11 +181,16 @@ func _die(headshot: bool, hit_pos: Vector3, force: Vector3, zone: String) -> voi
 	for b in _boxes:
 		(b as CollisionObject3D).collision_layer = 0
 	_cur = ""
+	Blood.pool(global_position, headshot)
 	if bool(Util.cv["ragdoll"]) and _spawn_ragdoll(force, zone):
 		pass
 	else:
 		_play("death")
-	await get_tree().create_timer(6.0).timeout
+	await get_tree().create_timer(3.5).timeout
+	for rb in _rag_nodes:                      # corpses that have settled stop costing physics time
+		if is_instance_valid(rb) and rb is RigidBody3D and (rb as RigidBody3D).linear_velocity.length() < 1.0:
+			(rb as RigidBody3D).freeze = true
+	await get_tree().create_timer(2.5).timeout
 	_respawn()
 
 
