@@ -110,7 +110,7 @@ func _draw_hud() -> void:
 	if pl.alive:
 		# dynamic crosshair: gap widens with weapon inaccuracy (movement, air, spray)
 		var ppd := sz.y / 62.0
-		var gap := 4.0 + wp.spread_deg * ppd * 0.8
+		var gap: float = 4.0 + float(wp.spread_deg) * ppd * 0.8
 		var ln := 9.0
 		var col := Color(0.1, 1.0, 0.15, 0.95)
 		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:

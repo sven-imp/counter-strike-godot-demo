@@ -294,7 +294,7 @@ func _slide_move(dt: float, was_ground: bool) -> void:
 			_push_body(collider as RigidBody3D, col, n)
 		remaining = col.get_remainder()
 		# step up small ledges / stairs
-		if (was_ground or on_ground) and absf(n.y) < 0.25 and not (collider is RigidBody3D and (collider as RigidBody3D).mass > 120.0):
+		if (was_ground or on_ground) and n.y < WALKABLE_Y and n.y > -0.25 and not (collider is RigidBody3D and (collider as RigidBody3D).mass > 120.0):
 			if _try_step(remaining):
 				remaining = Vector3.ZERO
 				break

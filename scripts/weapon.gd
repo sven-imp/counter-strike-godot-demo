@@ -91,6 +91,12 @@ func setup(p: Node, c: Camera3D) -> void:
 	_vm_cam.far = 6.0
 	_vm_cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	_vm_cam.fov = float(Util.cv["viewmodel_fov"])
+	var venv := Environment.new()
+	venv.background_mode = Environment.BG_CLEAR_COLOR
+	venv.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	venv.ambient_light_color = Color(0.62, 0.64, 0.68)
+	venv.ambient_light_energy = 0.9
+	_vm_cam.environment = venv
 	_vp.add_child(_vm_cam)
 	_pivot = Node3D.new()
 	_vm_cam.add_child(_pivot)

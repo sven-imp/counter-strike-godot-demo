@@ -160,7 +160,7 @@ func build(r: Node3D, player: Node) -> void:
 	box(Vector3(-3.5, 1.5 - 0.13, 2.2), Vector3(4.0, 0.3, 6.0), m_ramp, Vector3(30, 0, 0))
 	# ladder tower
 	box(Vector3(9.0, 1.8, -4.0), Vector3(4.0, 3.6, 4.0), m_wall)
-	ladder(Vector3(9.0, 0.0, -1.78), 3.75, player)
+	ladder(Vector3(9.0, 0.0, -1.78), 4.0, player)
 
 	# ---------------------------------------------------------------- surf ramps over the pool (50 deg: not "ground")
 	box(Vector3(-33.92, 5.44, 0.0), Vector3(8.0, 0.4, 24.0), m_ramp, Vector3(0, 0, -50))

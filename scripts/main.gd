@@ -64,7 +64,7 @@ func _build_environment() -> void:
 	env.adjustment_contrast = 1.06
 	env.volumetric_fog_enabled = true     # needed by the smoke FogVolumes
 	env.volumetric_fog_density = 0.0
-	env.volumetric_fog_length = 60.0
+	env.volumetric_fog_length = 40.0
 	env.volumetric_fog_albedo = Color(1, 1, 1)
 	var we := WorldEnvironment.new()
 	we.environment = env
