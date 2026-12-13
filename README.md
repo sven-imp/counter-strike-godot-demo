@@ -14,12 +14,15 @@ All art, audio and code are original (no Valve assets).
 |---|---|
 | WASD / Space or mouse wheel / Ctrl or C / Shift | move / jump (wheel = classic bhop bind) / crouch / walk |
 | LMB / R | fire (deterministic AK spray pattern) / reload |
-| 4 / 5 | HE grenade / smoke grenade |
+| 4 / 5 / 6 | HE grenade / smoke grenade / molotov |
+| F | inspect the rifle |
 | T | spray paint (drop `spray.png` in Godot's `user://` folder for your own) |
 | E | use teleport pad (SURF ramps, smoke hall, back to spawn) |
 | F3 / F4 / Tab / Esc | toggle autobhop / respawn / scoreboard / menu with live convar sliders |
 
 ## Things to try
+* **Molotov**: press 6. The bottle shatters on impact and the fire spreads across the floor as a flood fill (walls stop it, water refuses it), burns ~7 s and damages anything inside. A smoke grenade or an HE blast puts it out.
+* **Explosions**: HE now has a fireball, shockwave ring, sparks, debris, smoke column, scorch mark and a screen flash up close.
 * **Bunny-hop / strafe-jump**: `sv_airaccelerate 10` (CS:S default). Hold W, turn the mouse and press A/D in the air; watch the speedometer. Crank airaccelerate to 100+ for surf-server feel.
 * **Surf**: step on the *SURF RAMPS* pad, press E, then strafe *into* the 50 degree ramp. Ramps steeper than ~45.6 degrees are not "ground", so velocity is clipped against the plane exactly like Source. Falling lands you in the pool.
 * **Smoke**: *SMOKE HALL* pad (or walk east). Throw a smoke (5) down the roofed corridor: the voxel flood-fill pours along the hall. Shoot through it - bullets carve holes that slowly refill; an HE (4) blows a hole in it.

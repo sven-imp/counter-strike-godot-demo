@@ -101,12 +101,22 @@ mag_pivot = Vector((0, 0.085, -0.035))
 set_pivot(mag, mag_pivot)
 
 # ------------------------------------------------------------------ hands & sleeves
+def finger(parts, pts, radii):
+    """Articulated finger/thumb: capsule segments with a round knuckle at every joint."""
+    for i in range(len(pts) - 1):
+        parts.limb(pts[i], pts[i + 1], radii[i], radii[i + 1], seg=10)
+    for p, r in zip(pts, radii):
+        parts.ell((r, r, r), p, seg=10, rings=6)
+
 # Right hand: wraps the pistol grip
 rh = Parts()
-rh.ell((0.019, 0.030, 0.040), (0.016, -0.082, -0.078), rot=(-20, 0, 0))                      # palm
+rh.ell((0.019, 0.032, 0.040), (0.016, -0.082, -0.074), rot=(-20, 0, 0))                      # palm
+rh.ell((0.017, 0.026, 0.020), (0.010, -0.100, -0.050), rot=(-20, 0, 0))                      # heel of hand
 for i in range(4):
-    rh.ell((0.0165, 0.0155, 0.0115), (-0.004 + 0.0, -0.050 - 0.0, -0.058 - i * 0.021), rot=(-20, 0, 0))   # fingers around front of grip
-rh.ell((0.012, 0.020, 0.012), (-0.008, -0.088, -0.040), rot=(0, 0, 15))                      # thumb
+    z = -0.058 - i * 0.0185
+    finger(rh, [(0.022, -0.076, z), (0.021, -0.052, z - 0.002), (0.002, -0.044, z - 0.004), (-0.011, -0.056, z - 0.006)],
+           [0.0098 - i * 0.0004, 0.0090 - i * 0.0004, 0.0082 - i * 0.0004, 0.0072 - i * 0.0004])
+finger(rh, [(0.012, -0.100, -0.042), (0.020, -0.084, -0.030), (0.016, -0.066, -0.020)], [0.0108, 0.0098, 0.0085])   # thumb over the top
 hand_r = rh.build("HandR_mesh", glove, tpm=4)
 rs = Parts().limb((0.020, -0.100, -0.095), (0.130, -0.460, -0.350), 0.024, 0.040)
 rs.limb((0.021, -0.090, -0.090), (0.026, -0.112, -0.105), 0.028, 0.028)                      # cuff
@@ -114,13 +124,15 @@ sleeve_r = rs.build("SleeveR_mesh", sleeve, tpm=2.5)
 arm_r = join([hand_r, sleeve_r], "ArmR")
 set_pivot(arm_r, (0.13, -0.46, -0.35))
 
-# Left hand: cups the handguard
+# Left hand: cups the handguard from below, fingers wrap up the +X side, thumb on the left
 lh = Parts()
-lh.ell((0.030, 0.038, 0.020), (0.0, 0.245, -0.048))                                         # palm under handguard
+lh.ell((0.030, 0.040, 0.019), (0.004, 0.245, -0.050))                                       # palm under handguard
+lh.ell((0.020, 0.030, 0.016), (0.000, 0.210, -0.056))                                       # heel
 for i in range(4):
-    lh.ell((0.0125, 0.0115, 0.0155), (0.030, 0.205 + i * 0.022, -0.020), rot=(0, 0, 0))    # fingers up the side
-    lh.ell((0.0115, 0.0105, 0.0100), (0.021, 0.205 + i * 0.022, 0.0035), rot=(0, 0, 0))    # fingertips
-lh.ell((0.012, 0.024, 0.012), (-0.030, 0.220, -0.014), rot=(0, 0, 0))                       # thumb
+    y = 0.225 + i * 0.0185
+    finger(lh, [(-0.012, y, -0.054), (0.022, y, -0.052), (0.034, y, -0.032), (0.028, y, -0.010), (0.016, y, 0.0)],
+           [0.0102 - i * 0.0004, 0.0096 - i * 0.0004, 0.0090 - i * 0.0004, 0.0082 - i * 0.0004, 0.0074 - i * 0.0004])
+finger(lh, [(-0.012, 0.212, -0.046), (-0.026, 0.232, -0.026), (-0.024, 0.262, -0.008)], [0.0115, 0.0100, 0.0085])  # thumb
 hand_l = lh.build("HandL_mesh", glove, tpm=4)
 ls = Parts().limb((-0.006, 0.195, -0.060), (-0.180, -0.430, -0.330), 0.024, 0.042)
 ls.limb((-0.007, 0.205, -0.058), (-0.010, 0.175, -0.067), 0.029, 0.029)                      # cuff
@@ -144,6 +156,18 @@ c = Clip("idle", 3.0)
 c.key(view_root, 0.0).key(view_root, 1.5, (0.0, -0.002, 0.0015), (0.45, 0.0, 0.15)).key(view_root, 3.0)
 c.key(arm_l, 0.0).key(arm_l, 1.5, (0, -0.001, 0.001)).key(arm_l, 3.0)
 idle = c
+
+# ---- inspect (4.0 s): roll the rifle toward the camera, look it over, return
+c = Clip("inspect", 4.0)
+c.key(view_root, 0.0)
+c.key(view_root, 0.55, (-0.03, -0.02, 0.01), (-8, -28, 18))
+c.key(view_root, 1.40, (-0.05, -0.03, 0.02), (-12, -62, 34))
+c.key(view_root, 2.30, (-0.04, -0.02, 0.015), (-6, -48, -22))
+c.key(view_root, 3.20, (-0.01, -0.01, 0.0), (-2, -14, 6))
+c.key(view_root, 4.0)
+c.key(arm_l, 0.0).key(arm_l, 0.55, (0.0, -0.02, -0.01)).key(arm_l, 1.40, (-0.01, -0.03, -0.02)).key(arm_l, 2.30, (0.01, -0.02, -0.015)).key(arm_l, 3.2, (0, -0.005, 0)).key(arm_l, 4.0)
+c.key(bolt, 0.0).key(bolt, 2.4).key(bolt, 2.55, (0, -0.066, 0)).key(bolt, 2.75, (0, 0.0, 0)).key(bolt, 4.0)
+inspect = c
 
 # ---- draw (1.0 s)
 c = Clip("draw", 1.0)
@@ -198,13 +222,14 @@ c.key(bolt, 0.0).key(bolt, 2.00).key(bolt, 2.14, (0, -0.070, 0)).key(bolt, 2.19,
 c.key(bolt, 2.23, (0, 0.002, 0)).key(bolt, 2.30, (0, 0, 0)).key(bolt, 2.45)
 reload = c
 
-for clip in (idle, draw, fire, reload):
+for clip in (idle, draw, fire, reload, inspect):
     clip.bake(rest)
 
 # ------------------------------------------------------------------ export + preview
 export_glb(os.path.join(ROOT, "assets", "models", "ak47.glb"))
 
 # preview needs lights-from-studio only; keyframe at rest pose for the still
+pose_preview("inspect", 1.4, os.path.join(HERE, "preview_ak_inspect.png"), (0.55, -0.55, 0.35), (0, 0.10, -0.08), lens=38, res=(700, 560))
 preview(os.path.join(HERE, "preview_ak_side.png"), (0.9, 0.2, 0.15), (0, 0.1, -0.02), lens=45)
 preview(os.path.join(HERE, "preview_ak_view.png"), (0.05, -0.75, 0.22), (0, 0.15, -0.06), lens=40)
 for nm, t in (("reload_0.45", 0.45), ("reload_0.95", 1.35), ("reload_2.10", 2.10)):

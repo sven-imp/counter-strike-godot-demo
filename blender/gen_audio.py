@@ -75,3 +75,19 @@ save("headshot", norm(env(sine(2600, 0.25), 0.0005, 0.05, 3) * 0.6 + env(sine(39
 save("ui_click", norm(env(sine(800, 0.05, 1200), 0.0005, 0.01, 4)))
 save("radio", norm(env(sine(1000, 0.35), 0.002, 0.2, 1.5) * (np.sign(np.sin(2 * np.pi * 14 * t(0.35))) * 0.3 + 0.7) * 0.5 + env(hp(noise(0.35), 1500), 0.002, 0.2, 1.5) * 0.15))
 print(sorted(os.listdir(OUT)))
+
+# --- molotov / fire ------------------------------------------------------------------------------
+def crackles(d, n, lo=1200, g=1.0):
+    x = np.zeros(int(SR * d))
+    for _ in range(n):
+        i = rng.integers(0, len(x) - int(SR * 0.03))
+        c = env(hp(noise(0.03), lo), 0.0003, 0.006, 4) * rng.uniform(0.3, 1.0)
+        x[i:i + len(c)] += c
+    return x * g
+save("fire_crackle", norm(crackles(0.7, 16) + env(hp(lp(noise(0.7), 2500), 300), 0.05, 0.3, 1.5) * 0.25))
+save("fire_ignite", norm(env(lp(noise(1.4), 1200), 0.08, 0.5, 1.4) * 0.9 + env(sine(70, 1.4, 38), 0.02, 0.5, 2.0) * 0.7 + crackles(1.4, 18, 1500, 0.4)))
+save("molotov_break", norm(env(hp(noise(0.7), 2200), 0.0005, 0.10, 3) * 0.7
+                           + sum(env(sine(rng.uniform(2500, 6500), 0.7), 0.0005, 0.06, 5) * rng.uniform(0.15, 0.4) for _ in range(8))
+                           + env(lp(noise(0.7), 900), 0.03, 0.25, 1.8) * 0.5))
+save("pin_pull", norm(env(sine(2200, 0.12, 1500), 0.0005, 0.012, 5) * 0.5 + env(hp(noise(0.12), 2500), 0.0005, 0.01, 5) + env(sine(420, 0.12, 300), 0.001, 0.03, 4) * 0.4))
+save("explosion_debris", norm(sum(env(hp(noise(0.9), 1800), 0.0005, 0.02, 5) * 0 for _ in range(1)) + crackles(0.9, 26, 1800, 1.0) * 0.8 + env(lp(noise(0.9), 600), 0.05, 0.3, 2) * 0.35))

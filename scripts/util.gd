@@ -79,6 +79,8 @@ static func setup_input() -> void:
 	_key("slot_rifle", KEY_1)
 	_key("throw_he", KEY_4)
 	_key("throw_smoke", KEY_5)
+	_key("throw_molotov", KEY_6)
+	_key("inspect", KEY_F)
 	_key("use", KEY_E)
 	_key("spray", KEY_T)
 	_key("toggle_bhop", KEY_F3)

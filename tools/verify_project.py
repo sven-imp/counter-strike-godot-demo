@@ -27,10 +27,17 @@ for n in ["ViewRoot", "Bolt", "Mag", "ArmR", "ArmL", "Muzzle", "EjectPort"]:
     if n not in ak_nodes: errors.append(f"ak47.glb missing node {n}")
 for n in ["Body", "Hips", "Spine", "Head", "LegL", "KneeL", "LegR", "KneeR"]:
     if n not in bot_nodes: errors.append(f"bot.glb missing node {n}")
-for a in ["idle", "draw", "fire", "reload"]:
+for a in ["idle", "draw", "fire", "reload", "inspect"]:
     if a not in ak_anims: errors.append(f"ak47.glb missing animation {a}")
 for a in ["idle", "walk", "death"]:
     if a not in bot_anims: errors.append(f"bot.glb missing animation {a}")
+
+for k in ("he", "smoke", "molotov"):
+    gj = glb(f"assets/models/vm_{k}.glb")
+    gn = {n['name'] for n in gj['nodes']}
+    for n in ["ViewRoot", "Grenade", "ArmR", "ArmL", "Wick"]:
+        if n not in gn: errors.append(f"vm_{k}.glb missing node {n}")
+    if abs(anims(gj).get("throw", -1) - 0.95) > 0.006: errors.append(f"vm_{k}.glb throw clip should be 0.95s")
 
 # timing parity with gameplay constants in weapon.gd
 src = open("scripts/weapon.gd").read()
@@ -53,7 +60,7 @@ for r in sorted(refs):
     if p == "assets/audio/%s.wav":
         continue            # resolved per sound name, checked separately below
     if "%s" in p:
-        for k in ("smoke", "he"):
+        for k in ("smoke", "he", "molotov"):
             if not os.path.exists(p.replace("%s", k)): errors.append(f"missing {r} ({k})")
         continue
     if not os.path.exists(p): errors.append(f"missing {r}")

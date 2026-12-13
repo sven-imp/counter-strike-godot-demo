@@ -1,5 +1,5 @@
 extends Node3D
-## AK-47 (original Blender model) + HE / smoke grenades.
+## AK-47 (original Blender model) + HE / smoke / molotov grenades (each with its own Blender viewmodel).
 ##  * Viewmodel renders in a SubViewport with its own camera (fixed FOV) so it never clips into walls.
 ##    The Blender animations (idle/draw/fire/reload, exact CS:S timings) are played via AnimationPlayer;
 ##    sway / bob / strafe-tilt / landing dip are layered procedurally on top (toggle: cl_sway, cl_bob).
@@ -8,6 +8,7 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const Grenade = preload("res://scripts/grenade.gd")
+const FX = preload("res://scripts/fx.gd")
 const U := Util.U
 
 const SPEED_U := 221.0
@@ -37,7 +38,7 @@ var main_cam: Camera3D
 var state: int = State.DRAW
 var ammo: int = MAG_SIZE
 var reserve: int = RESERVE_MAX
-var nades: Dictionary = {"he": 2, "smoke": 2}
+var nades: Dictionary = {"he": 2, "smoke": 2, "molotov": 2}
 var spread_deg: float = 0.2
 var shot_i: int = 0
 var last_hit_time: float = -10.0
@@ -55,6 +56,9 @@ var _flash: MeshInstance3D
 var _flash_light: OmniLight3D
 var _brass: CPUParticles3D
 var _rest: Dictionary = {}
+var _gmodels: Dictionary = {}      # grenade kind -> {node, anim, wick}
+var _wick_fx: CPUParticles3D
+var _inspect_id: int = 0
 
 var _next_fire: float = 0.0
 var _next_dry: float = 0.0
@@ -91,13 +95,36 @@ func setup(p: Node, c: Camera3D) -> void:
 	_vm_cam.far = 6.0
 	_vm_cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	_vm_cam.fov = float(Util.cv["viewmodel_fov"])
+	# The viewmodel lives in its OWN world so the level's sun, shadows, fog and lights never touch it.
+	# It gets a small studio rig (key / fill / rim, parented to the camera so the lighting stays constant
+	# relative to the view) plus a sky for ambient light and PBR reflections on the blued/parkerized steel.
+	_vp.own_world_3d = true
+	var vsky := ProceduralSkyMaterial.new()
+	vsky.sky_top_color = Color(0.42, 0.55, 0.78)
+	vsky.sky_horizon_color = Color(0.85, 0.86, 0.88)
+	vsky.ground_horizon_color = Color(0.55, 0.52, 0.48)
+	vsky.ground_bottom_color = Color(0.25, 0.23, 0.21)
+	var vsk := Sky.new()
+	vsk.sky_material = vsky
 	var venv := Environment.new()
 	venv.background_mode = Environment.BG_CLEAR_COLOR
-	venv.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	venv.ambient_light_color = Color(0.62, 0.64, 0.68)
-	venv.ambient_light_energy = 0.9
+	venv.sky = vsk
+	venv.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	venv.ambient_light_sky_contribution = 1.0
+	venv.ambient_light_energy = 0.75
+	venv.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	venv.tonemap_mode = Environment.TONE_MAPPER_ACES
+	venv.tonemap_white = 6.0
 	_vm_cam.environment = venv
 	_vp.add_child(_vm_cam)
+	for rig in [[Vector3(-38, -28, 0), Color(1.0, 0.95, 0.88), 1.5], [Vector3(-12, 145, 0), Color(0.62, 0.72, 1.0), 0.55],
+			[Vector3(-60, 20, 0), Color(1.0, 0.97, 0.92), 0.5]]:
+		var dl := DirectionalLight3D.new()
+		dl.rotation_degrees = rig[0]
+		dl.light_color = rig[1]
+		dl.light_energy = rig[2]
+		dl.shadow_enabled = false
+		_vm_cam.add_child(dl)
 	_pivot = Node3D.new()
 	_vm_cam.add_child(_pivot)
 
@@ -116,6 +143,13 @@ func setup(p: Node, c: Camera3D) -> void:
 		_anim.animation_finished.connect(_on_anim_finished)
 		if _anim.has_animation("idle"):
 			_anim.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+	for k in ["he", "smoke", "molotov"]:
+		var gm := Util.load_model("res://assets/models/vm_%s.glb" % k)
+		_pivot.add_child(gm)
+		Util.set_layers(gm, 2, true)
+		gm.visible = false
+		var gaps := gm.find_children("*", "AnimationPlayer", true, false)
+		_gmodels[k] = {"node": gm, "anim": (gaps[0] if gaps.size() > 0 else null), "wick": gm.find_child("Wick", true, false)}
 	_build_fx()
 	_apply_hand()
 
@@ -208,16 +242,26 @@ func _on_anim_finished(anim_name: StringName) -> void:
 func on_respawn() -> void:
 	ammo = MAG_SIZE
 	reserve = RESERVE_MAX
-	nades = {"he": 2, "smoke": 2}
+	nades = {"he": 2, "smoke": 2, "molotov": 2}
 	shot_i = 0
 	_token += 1
 	_start_draw()
+
+
+func _show_rifle() -> void:
+	_model.visible = true
+	for k in _gmodels.keys():
+		(_gmodels[k]["node"] as Node3D).visible = false
+	if _wick_fx != null:
+		_wick_fx.queue_free()
+		_wick_fx = null
 
 
 func _start_draw() -> void:
 	_token += 1
 	var tok := _token
 	state = State.DRAW
+	_show_rifle()
 	_reset_pose()
 	_play("draw")
 	Util.play2d("draw", -6.0)
@@ -298,6 +342,10 @@ func _physics_process(dt: float) -> void:
 			_throw("he")
 		elif Input.is_action_just_pressed("throw_smoke"):
 			_throw("smoke")
+		elif Input.is_action_just_pressed("throw_molotov"):
+			_throw("molotov")
+		elif Input.is_action_just_pressed("inspect"):
+			_inspect()
 		elif Input.is_action_pressed("fire"):
 			_try_fire(now)
 	if Input.is_action_just_pressed("spray"):
@@ -372,28 +420,90 @@ func _start_reload() -> void:
 	_play("idle")
 
 
+func _inspect() -> void:
+	if _anim == null or not _anim.has_animation("inspect"):
+		return
+	_inspect_id += 1
+	var my := _inspect_id
+	_play("inspect")
+	Util.play2d("draw", -10.0, 0.9)
+	await get_tree().create_timer(2.5).timeout
+	if my == _inspect_id and state == State.READY and _anim.current_animation == "inspect":
+		Util.play2d("bolt_pull", -8.0)
+		await get_tree().create_timer(0.25).timeout
+		if my == _inspect_id and state == State.READY and _anim.current_animation == "inspect":
+			Util.play2d("bolt_release", -8.0)
+
+
 func _throw(kind: String) -> void:
 	if int(nades[kind]) <= 0:
 		return
 	nades[kind] = int(nades[kind]) - 1
 	_token += 1
+	_inspect_id += 1
 	var tok := _token
 	state = State.THROW
-	Util.hud.radio("Fire in the hole!")
-	Util.play2d("radio", -8.0)
-	await get_tree().create_timer(0.14).timeout
+	# swap to the grenade viewmodel and play its Blender "throw" clip (raise, pin pull, wind-up, release at 0.68 s)
+	var gd: Dictionary = _gmodels[kind]
+	var gnode: Node3D = gd["node"]
+	_model.visible = false
+	gnode.visible = true
+	for nm in ["Grenade", "Pin"]:
+		var part := gnode.find_child(nm, true, false) as Node3D
+		if part != null:
+			part.visible = true
+	var ganim = gd["anim"]
+	if ganim != null and (ganim as AnimationPlayer).has_animation("throw"):
+		(ganim as AnimationPlayer).stop()
+		(ganim as AnimationPlayer).play("throw")
+	Util.play2d("draw", -8.0, 1.2)
+	await get_tree().create_timer(0.36).timeout
 	if tok != _token:
 		return
+	if kind == "molotov":
+		_light_wick(gd["wick"])
+		Util.play2d("fire_ignite", -10.0, 1.6)
+	else:
+		Util.play2d("pin_pull", -2.0)
+	await get_tree().create_timer(0.32).timeout        # release point (0.68 s into the clip)
+	if tok != _token:
+		return
+	var rel := gnode.find_child("Grenade", true, false) as Node3D
+	if rel != null:
+		rel.visible = false
+	if _wick_fx != null:
+		_wick_fx.queue_free()
+		_wick_fx = null
+	Util.hud.radio("Fire in the hole!")
+	Util.play2d("radio", -8.0)
 	var g := Grenade.new()
 	g.kind = kind
 	Util.world.add_child(g)
 	var dir := -main_cam.global_basis.z
 	var v: Vector3 = dir * 15.0 + Vector3.UP * 3.0 + player.vel * 0.7
 	g.launch(main_cam.global_position + dir * 0.5, v)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.30).timeout
 	if tok != _token:
 		return
 	_start_draw()
+
+
+func _light_wick(wick) -> void:
+	if wick == null:
+		return
+	if _wick_fx != null:
+		_wick_fx.queue_free()
+	_wick_fx = FX.sprites(FX.flame_tex(), true, 8, 0.45, 0.055,
+		FX.ramp([Color(1, 0.95, 0.6, 0.0), Color(1, 0.65, 0.2, 1.0), Color(0.9, 0.2, 0.03, 0.0)], [0.0, 0.25, 1.0]),
+		0.05, 0.16, Vector3.UP, 10.0, Vector3(0, 0.25, 0), FX.curve([Vector2(0, 0.8), Vector2(0.3, 1.0), Vector2(1, 0.2)]))
+	_wick_fx.local_coords = false
+	_wick_fx.layers = 2
+	wick.add_child(_wick_fx)
+	var wl := OmniLight3D.new()
+	wl.light_color = Color(1.0, 0.6, 0.25)
+	wl.omni_range = 1.2
+	wl.light_energy = 1.6
+	_wick_fx.add_child(wl)
 
 
 func _spray() -> void:

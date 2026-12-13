@@ -19,6 +19,8 @@ var _hit_t: float = 0.0
 var _hit_head: bool = false
 var _hit_kill: bool = false
 var _hurt: float = 0.0
+var _burn: float = 0.0
+var _flash: float = 0.0
 var _hint_t: float = 35.0
 var _score: bool = false
 var _peak_speed: float = 0.0
@@ -67,11 +69,21 @@ func hurt(_from: Vector3) -> void:
 	_hurt = 1.0
 
 
+func burn() -> void:
+	_burn = 1.0
+
+
+func flash(strength: float) -> void:
+	_flash = maxf(_flash, strength)
+
+
 func _process(dt: float) -> void:
 	_radio_t = maxf(0.0, _radio_t - dt)
 	_say_t = maxf(0.0, _say_t - dt)
 	_hit_t = maxf(0.0, _hit_t - dt)
 	_hurt = maxf(0.0, _hurt - dt * 1.6)
+	_burn = maxf(0.0, _burn - dt * 0.8)
+	_flash = maxf(0.0, _flash - dt * 1.1)
 	if not Util.paused:
 		_hint_t = maxf(0.0, _hint_t - dt)
 	for e in _feed:
@@ -102,6 +114,16 @@ func _draw_hud() -> void:
 		return
 	var cx := sz.x * 0.5
 	var cy := sz.y * 0.5
+
+	# burning: flickering orange edges; explosion flash: white-out
+	if _burn > 0.0:
+		var fl := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.03)
+		var edge := Color(1.0, 0.42, 0.05, _burn * 0.22 * fl)
+		canvas.draw_rect(Rect2(Vector2.ZERO, Vector2(sz.x, sz.y * 0.12)), edge, true)
+		canvas.draw_rect(Rect2(Vector2(0, sz.y * 0.88), Vector2(sz.x, sz.y * 0.12)), edge, true)
+		canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(1.0, 0.3, 0.0, _burn * 0.08 * fl), true)
+	if _flash > 0.0:
+		canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(1.0, 0.93, 0.8, clampf(_flash, 0.0, 1.0) * 0.8), true)
 
 	# hurt vignette
 	if _hurt > 0.0:
@@ -152,7 +174,7 @@ func _draw_hud() -> void:
 	_text(Vector2(sz.x - 238, sz.y - 62), "AK-47", 13, Color(1.0, 0.69, 0.0, 0.75))
 	_text(Vector2(sz.x - 238, sz.y - 30), str(wp.ammo), 38, AMBER if wp.ammo > 8 else Color(1.0, 0.3, 0.1))
 	_text(Vector2(sz.x - 150, sz.y - 30), "/ %d" % wp.reserve, 22, Color(1.0, 0.69, 0.0, 0.8))
-	_text(Vector2(sz.x - 250, sz.y - 94), "HE %d   SMOKE %d" % [wp.nades["he"], wp.nades["smoke"]], 15, Color(0.75, 0.95, 0.65))
+	_text(Vector2(sz.x - 250, sz.y - 94), "HE %d  SMOKE %d  FIRE %d" % [wp.nades["he"], wp.nades["smoke"], wp.nades["molotov"]], 15, Color(0.75, 0.95, 0.65))
 
 	# ---- killfeed (top right)
 	var y := 28.0
@@ -177,7 +199,7 @@ func _draw_hud() -> void:
 	# ---- control hints on first launch
 	if _hint_t > 0.0:
 		var a := clampf(_hint_t / 4.0, 0.0, 1.0)
-		_text(Vector2(0, sz.y - 150 + 100), "WASD move  |  Space / mouse wheel jump  |  Ctrl crouch  |  LMB fire  |  R reload  |  4 HE  |  5 smoke  |  T spray  |  E use pad  |  F3 autobhop  |  Esc menu",
+		_text(Vector2(0, sz.y - 150 + 100), "WASD move  |  Space / mouse wheel jump  |  Ctrl crouch  |  LMB fire  |  R reload  |  4 HE  |  5 smoke  |  6 molotov  |  F inspect  |  T spray  |  E use pad  |  F3 autobhop  |  Esc menu",
 			14, Color(0.9, 1.0, 0.85, 0.85 * a), sz.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# ---- scoreboard (Tab)

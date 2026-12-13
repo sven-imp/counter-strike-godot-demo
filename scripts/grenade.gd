@@ -3,6 +3,8 @@ extends RigidBody3D
 
 const Util = preload("res://scripts/util.gd")
 const Smoke = preload("res://scripts/smoke.gd")
+const FX = preload("res://scripts/fx.gd")
+const Fire = preload("res://scripts/fire.gd")
 
 var kind: String = "he"
 var _age: float = 0.0
@@ -40,6 +42,9 @@ func launch(pos: Vector3, v: Vector3) -> void:
 
 
 func _on_hit(_b: Node) -> void:
+	if kind == "molotov" and not _done and _age > 0.08:
+		_shatter()
+		return
 	if _cool > 0.0 or linear_velocity.length() < 1.0:
 		return
 	_cool = 0.1
@@ -60,15 +65,33 @@ func _physics_process(dt: float) -> void:
 	if kind == "he":
 		if _age >= 1.6:
 			_explode()
+	elif kind == "molotov":
+		if _age >= 2.6:
+			_shatter()
 	else:
 		var still := linear_velocity.length() < 0.5
 		if (_age > 1.1 and still) or _age > 2.4:
 			_pop_smoke()
 
 
+func _shatter() -> void:
+	_done = true
+	var pos := global_position
+	Util.play3d("molotov_break", pos, 2.0, 1.0, 25.0)
+	var f := Fire.new()
+	Util.world.add_child(f)
+	f.start(pos)
+	for w in get_tree().get_nodes_in_group("water"):
+		if w.contains_xz(pos) and pos.y < w.surface_y + 0.3:
+			w.splash(pos, 1.0)
+	queue_free()
+
+
 func _pop_smoke() -> void:
 	_done = true
 	var pos := global_position
+	for f in get_tree().get_nodes_in_group("fire"):
+		f.extinguish_sphere(pos, 4.2)           # smoke puts fires out (CS2 behaviour)
 	Util.play3d("smoke_pop", pos, 2.0, 1.0, 20.0)
 	Util.burst(pos + Vector3.UP * 0.2, Vector3.UP, Color(0.75, 0.77, 0.8, 0.6), 18, 3.0, 1.2, 0.25, 0.2, 180.0, false)
 	var s := Smoke.new()
@@ -82,17 +105,7 @@ func _explode() -> void:
 	var pos := global_position
 	var radius := 7.0
 	Util.play3d("explosion", pos, 5.0, 1.0, 40.0)
-	Util.burst(pos, Vector3.UP, Color(1.0, 0.62, 0.15), 40, 9.0, 0.45, 0.11, -4.0, 180.0)
-	Util.burst(pos, Vector3.UP, Color(0.18, 0.17, 0.16, 0.75), 18, 3.5, 1.6, 0.35, 0.8, 180.0, false)
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.65, 0.3)
-	l.omni_range = 16.0
-	l.light_energy = 9.0
-	Util.world.add_child(l)
-	l.global_position = pos + Vector3.UP * 0.3
-	var tw := l.create_tween()
-	tw.tween_property(l, "light_energy", 0.0, 0.4)
-	tw.tween_callback(l.queue_free)
+	FX.explosion(pos, radius)
 
 	var space := get_world_3d().direct_space_state
 	var scale_push: float = float(Util.cv["phys_pushscale"])
@@ -114,6 +127,8 @@ func _explode() -> void:
 			g.shatter(pos)
 	for s in get_tree().get_nodes_in_group("smoke"):
 		s.clear_sphere(pos, 4.5)
+	for fr in get_tree().get_nodes_in_group("fire"):
+		fr.extinguish_sphere(pos, 2.5)           # blast snuffs nearby flames
 	for w in get_tree().get_nodes_in_group("water"):
 		if w.contains_xz(pos) and pos.y < w.surface_y + 1.5:
 			w.splash(pos, 2.0)
@@ -127,7 +142,7 @@ func _explode() -> void:
 			continue
 		var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.2, tp, 1)
 		if space.intersect_ray(q).is_empty():
-			b.take_damage(105.0 * (1.0 - dist2 / radius), pos, (tp - pos).normalized())
+			b.take_damage(105.0 * (1.0 - dist2 / radius), pos, (tp - pos).normalized(), "HE Grenade")
 	var pl = Util.player
 	if pl != null and pl.alive:
 		var tp2: Vector3 = pl.global_position + Vector3.UP * 1.0
@@ -137,6 +152,8 @@ func _explode() -> void:
 			var dir2 := (tp2 - pos).normalized()
 			pl.vel += dir2 * 9.0 * f2 * scale_push + Vector3.UP * 3.0 * f2
 			pl.shake = maxf(pl.shake, 1.6 * f2)
+			if Util.hud != null and dist3 < radius * 0.8:
+				Util.hud.flash(1.0 * f2 + 0.2)
 			var q2 := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.2, tp2, 1)
 			if dist3 < radius and space.intersect_ray(q2).is_empty():
 				pl.take_damage(70.0 * (1.0 - dist3 / radius), pos)

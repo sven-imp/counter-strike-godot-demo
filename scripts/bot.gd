@@ -150,17 +150,25 @@ func take_hit(dmg: float, pos: Vector3, dir: Vector3, zone: String = "chest") ->
 		Util.play2d("hitmarker", -8.0)
 	if hp <= 0.0:
 		var push := float(Util.cv["phys_pushscale"])
+		_cause = "AK-47"
 		_die(head, pos, dir * (110.0 + dmg * mult * 1.5) * push, zone)
 
 
-func take_damage(dmg: float, pos: Vector3, dir: Vector3) -> void:
+func take_damage(dmg: float, pos: Vector3, dir: Vector3, cause: String = "") -> void:
 	if not alive:
 		return
 	hp -= dmg
 	Util.hud.hitmarker(false, hp <= 0.0)
 	if hp <= 0.0:
 		var push := float(Util.cv["phys_pushscale"])
-		_die(false, pos, (dir * dmg * 5.0 + Vector3.UP * 140.0) * push, "chest")
+		_cause = cause if cause != "" else "HE Grenade"
+		if dir == Vector3.ZERO:       # burned to death: just collapse
+			_die(false, pos, Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)) * 15.0 * push, "chest")
+		else:
+			_die(false, pos, (dir * dmg * 5.0 + Vector3.UP * 140.0) * push, "chest")
+
+
+var _cause: String = "AK-47"
 
 
 func _die(headshot: bool, hit_pos: Vector3, force: Vector3, zone: String) -> void:
@@ -168,7 +176,7 @@ func _die(headshot: bool, hit_pos: Vector3, force: Vector3, zone: String) -> voi
 	Util.stats["kills"] += 1
 	if headshot:
 		Util.stats["headshots"] += 1
-	Util.hud.killfeed("Player  [AK-47]%s  %s" % [" (HS)" if headshot else "", bot_name])
+	Util.hud.killfeed("Player  [%s]%s  %s" % [_cause, " (HS)" if headshot else "", bot_name])
 	for b in _boxes:
 		(b as CollisionObject3D).collision_layer = 0
 	_cur = ""
