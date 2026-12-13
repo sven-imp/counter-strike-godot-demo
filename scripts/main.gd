@@ -14,7 +14,16 @@ var map
 var _first: bool = true
 
 
+func _version_guard() -> void:
+	var v := Engine.get_version_info()
+	if int(v["major"]) * 10000 + int(v["minor"]) * 100 < 40700:
+		var msg := "This demo needs Godot 4.7 or newer (running %s). Godot 4.4 and older are too old and will not work correctly." % String(v["string"])
+		push_error(msg)
+		OS.alert(msg, "Godot version too old")
+
+
 func _ready() -> void:
+	_version_guard()
 	Util.setup_input()
 	Util.world = self
 	Util.paused = true

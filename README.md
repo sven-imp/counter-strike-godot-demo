@@ -5,7 +5,7 @@ volumetric voxel smoke, interactive water** - with every model and animation aut
 All art, audio and code are original (no Valve assets).
 
 ## Run it
-1. Install **Godot 4.4 or newer** (built for 4.7.x, Forward+ renderer, Jolt Physics).
+1. Install **Godot 4.7 or newer** (Forward+ renderer, Jolt Physics). **Godot 4.4 and older will NOT work** - they are too old for this project; 4.5/4.6 are untested and unsupported.
 2. Open this folder via *Import* -> `project.godot`. First open imports the `.glb` / `.wav` files (a few seconds).
 3. Press **F5**. (The code also loads the `.glb`/`.wav` at runtime if an import pass hasn't happened yet.)
 

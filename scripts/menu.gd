@@ -74,6 +74,7 @@ func _ready() -> void:
 	_check(right, "cl_righthand")
 	_check(right, "cl_bob")
 	_check(right, "cl_sway")
+	_check(right, "ragdoll")
 
 	col.add_child(HSeparator.new())
 	var btns := HBoxContainer.new()

@@ -18,6 +18,7 @@ static var cv: Dictionary = {
 	"cl_righthand": true,
 	"cl_bob": true,
 	"cl_sway": true,
+	"ragdoll": true,            # Jolt rigid-body ragdolls on death (off = Blender death clip)
 	"sensitivity": 0.066,       # degrees per mouse count (m_yaw 0.022 * 3.0)
 	"fov": 100.0,               # horizontal
 	"viewmodel_fov": 50.0,      # vertical, viewmodel camera
